@@ -16,9 +16,9 @@ export function inventoryRoutes(
   if (method === "GET" && path === "/api/inventory/locations") return inventoryController.getLocations();
   if (method === "POST" && path === "/api/inventory/plans") return inventoryController.createPlan(user, body);
 
-  if (pathParts.length >= 5 && pathParts[3] === "plans") {
-    const planId = pathParts[4];
-    const subPath = pathParts.length > 5 ? pathParts.slice(5).join("/") : "";
+  if (pathParts.length >= 4 && pathParts[2] === "plans") {
+    const planId = pathParts[3];
+    const subPath = pathParts.length > 4 ? pathParts.slice(4).join("/") : "";
 
     if (method === "PATCH" && subPath === "submit") {
       return inventoryController.submitPlan(user, planId);
@@ -46,13 +46,13 @@ export function inventoryRoutes(
     }
   }
 
-  if (method === "PATCH" && pathParts.length >= 5 && pathParts[3] === "items") {
-    const itemId = pathParts[4];
+  if (method === "PATCH" && pathParts.length >= 4 && pathParts[2] === "items") {
+    const itemId = pathParts[3];
     if (itemId) return inventoryController.checkItem(user, itemId, body);
   }
 
-  if (method === "DELETE" && pathParts.length >= 5 && pathParts[3] === "items") {
-    const itemId = pathParts[4];
+  if (method === "DELETE" && pathParts.length >= 4 && pathParts[2] === "items") {
+    const itemId = pathParts[3];
     if (itemId) return inventoryController.deleteSurplusItem(user, itemId);
   }
 
