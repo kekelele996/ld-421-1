@@ -89,13 +89,41 @@ const checkedItem = inventoryRoutes("PATCH", `/api/inventory/items/${firstItem.i
 assert.equal(checkedItem.actualExists, true);
 assert.equal(checkedItem.differenceType, "None");
 
+const surplusItem = inventoryRoutes("POST", `/api/inventory/plans/${newPlan.id}/surplus`, query, manager, {
+  name: "烟雾测试盘盈设备",
+  equipmentNo: "TEST-SURPLUS-001",
+  location: "测试位置-储物架",
+  status: "Available",
+  purchasePrice: 5000,
+  remark: "烟雾测试盘盈"
+});
+assert.equal(surplusItem.isSurplus, true);
+assert.equal(surplusItem.differenceType, "Surplus");
+assert.equal(surplusItem.actualName, "烟雾测试盘盈设备");
+
+const deleted = inventoryRoutes("DELETE", `/api/inventory/items/${surplusItem.id}`, query, manager, {});
+assert.equal(deleted.success, true);
+
 const report = inventoryRoutes("GET", `/api/inventory/plans/inv-001/report`, query, manager, {});
 assert.equal(report.planId, "inv-001");
 assert.equal(report.totalCount >= 1, true);
 assert.equal("matchedCount" in report, true);
 assert.equal("deficitCount" in report, true);
 assert.equal("mismatchCount" in report, true);
+assert.equal("surplusCount" in report, true);
+assert.equal("bookCount" in report, true);
+assert.equal("totalBookValue" in report, true);
+assert.equal("totalActualValue" in report, true);
+assert.equal("deficitValue" in report, true);
+assert.equal("surplusValue" in report, true);
+assert.equal("netDifferenceValue" in report, true);
+assert.equal(report.surplusCount >= 1, true);
+assert.equal(report.deficitCount >= 1, true);
 
-assert.equal(auditLogs.length >= 8, true);
+const itemsRes = inventoryRoutes("GET", `/api/inventory/plans/inv-001/items`, query, manager, {});
+assert.equal(Array.isArray(itemsRes), true);
+assert.equal(itemsRes.length >= 1, true);
+
+assert.equal(auditLogs.length >= 10, true);
 
 console.log("ld-421 backend route smoke passed");

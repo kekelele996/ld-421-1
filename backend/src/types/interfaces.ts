@@ -85,7 +85,8 @@ export type InventoryPlan = {
 export type InventoryItem = {
   id: string;
   planId: string;
-  equipmentId: string;
+  equipmentId: string | null;
+  isSurplus: boolean;
   expectedName: string;
   expectedEquipmentNo: string;
   expectedLocation: string;
@@ -94,6 +95,9 @@ export type InventoryItem = {
   actualExists: boolean | null;
   actualLocation: string | null;
   actualStatus: AssetStatusValue | null;
+  actualName: string | null;
+  actualEquipmentNo: string | null;
+  actualPurchasePrice: number | null;
   differenceType: InventoryDifferenceTypeValue | null;
   remark: string | null;
   checkedAt: string | null;
@@ -104,13 +108,17 @@ export type InventoryReport = {
   planId: string;
   planName: string;
   totalCount: number;
+  bookCount: number;
+  surplusCount: number;
   checkedCount: number;
   matchedCount: number;
-  surplusCount: number;
   deficitCount: number;
   mismatchCount: number;
-  totalValue: number;
-  differenceValue: number;
+  totalBookValue: number;
+  totalActualValue: number;
+  deficitValue: number;
+  surplusValue: number;
+  netDifferenceValue: number;
   items: InventoryItem[];
   generatedAt: string;
 };

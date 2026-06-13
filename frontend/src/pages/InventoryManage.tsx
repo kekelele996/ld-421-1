@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import { Button, Table, Modal, Form, Input, Select, Space, Tag, message } from "antd";
 import { PlusOutlined, EyeOutlined, PlayCircleOutlined, CheckCircleOutlined, FileTextOutlined } from "@ant-design/icons";
 import { useInventoryStore } from "../stores/inventoryStore";
@@ -26,14 +27,9 @@ const statusLabels: Record<string, string> = {
 const { Option } = Select;
 const { TextArea } = Input;
 
-type ViewMode = "list" | "execute" | "report";
-
-interface InventoryManageProps {
-  onViewChange: (view: ViewMode, planId?: string) => void;
-}
-
-export function InventoryManage({ onViewChange }: InventoryManageProps) {
-  const { plans, locations, loadPlans, loadLocations, createPlan, submitPlan, approvePlan } = useInventoryStore();
+export function InventoryManage() {
+  const navigate = useNavigate();
+  const { plans, locations, loadPlans, loadLocations, createPlan, submitPlan, approvePlan, startInventory } = useInventoryStore();
   const [createModalVisible, setCreateModalVisible] = useState(false);
   const [approveModalVisible, setApproveModalVisible] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<InventoryPlan | null>(null);
@@ -90,9 +86,9 @@ export function InventoryManage({ onViewChange }: InventoryManageProps) {
       content: `确定要开始盘点计划"${plan.name}"吗？开始后将根据位置筛选条件生成盘点项。`,
       onOk: async () => {
         try {
-          await useInventoryStore.getState().startInventory(plan.id);
+          await startInventory(plan.id);
           message.success("盘点已开始");
-          onViewChange("execute", plan.id);
+          navigate(`/inventory/execute/${plan.id}`);
         } catch (error) {
           message.error("开始失败");
         }
@@ -101,7 +97,7 @@ export function InventoryManage({ onViewChange }: InventoryManageProps) {
   };
 
   const handleViewReport = (plan: InventoryPlan) => {
-    onViewChange("report", plan.id);
+    navigate(`/inventory/report/${plan.id}`);
   };
 
   const columns = [
@@ -155,7 +151,7 @@ export function InventoryManage({ onViewChange }: InventoryManageProps) {
             </Button>
           )}
           {record.status === "InProgress" && (
-            <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => onViewChange("execute", record.id)}>
+            <Button type="link" size="small" icon={<EyeOutlined />} onClick={() => navigate(`/inventory/execute/${record.id}`)}>
               继续盘点
             </Button>
           )}

@@ -27,6 +27,15 @@ export const inventoryApi = {
   getPlanItems: (planId: string) =>
     request<InventoryItem[]>(`${API_PATHS.inventory.plans}/${planId}/items`),
 
+  addSurplusItem: (planId: string, data: Partial<InventoryItem> & { name?: string; equipmentNo?: string; location?: string; purchasePrice?: number }) =>
+    request<InventoryItem>(`${API_PATHS.inventory.plans}/${planId}/surplus`, {
+      method: "POST",
+      body: JSON.stringify(data)
+    }),
+
+  deleteSurplusItem: (itemId: string) =>
+    request<{ success: boolean }>(`/inventory/items/${itemId}`, { method: "DELETE" }),
+
   checkItem: (itemId: string, data: Partial<InventoryItem>) =>
     request<InventoryItem>(`/inventory/items/${itemId}`, { method: "PATCH", body: JSON.stringify(data) }),
 

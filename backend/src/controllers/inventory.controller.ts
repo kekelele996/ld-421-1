@@ -49,6 +49,20 @@ export const inventoryController = {
     return inventoryService.getPlanItems(planId);
   },
 
+  addSurplusItem(user: User, planId: string, body: Record<string, unknown>) {
+    rbacMiddleware(user, ["Admin", "LabManager", "Researcher"]);
+    const item = inventoryService.addSurplusItem(user, planId, body);
+    auditLogMiddleware(user, "ADD_SURPLUS_ITEM", "InventoryItem", item.id);
+    return item;
+  },
+
+  deleteSurplusItem(user: User, itemId: string) {
+    rbacMiddleware(user, ["Admin", "LabManager"]);
+    const result = inventoryService.deleteSurplusItem(user, itemId);
+    auditLogMiddleware(user, "DELETE_SURPLUS_ITEM", "InventoryItem", itemId);
+    return result;
+  },
+
   checkItem(user: User, itemId: string, body: Record<string, unknown>) {
     rbacMiddleware(user, ["Admin", "LabManager", "Researcher"]);
     const item = inventoryService.checkItem(user, itemId, body);

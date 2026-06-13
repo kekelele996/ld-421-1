@@ -15,6 +15,8 @@ type State = {
   submitPlan: (id: string) => Promise<void>;
   approvePlan: (id: string, approved?: boolean, rejectReason?: string) => Promise<void>;
   startInventory: (id: string) => Promise<void>;
+  addSurplusItem: (planId: string, data: Partial<InventoryItem> & { name?: string; equipmentNo?: string; location?: string; purchasePrice?: number }) => Promise<InventoryItem>;
+  deleteSurplusItem: (itemId: string) => Promise<void>;
   checkItem: (itemId: string, data: Partial<InventoryItem>) => Promise<InventoryItem>;
   completeInventory: (id: string) => Promise<void>;
 };
@@ -67,6 +69,24 @@ export const useInventoryStore = create<State>((set, get) => ({
     const plan = await inventoryApi.startInventory(id);
     set({ currentPlan: plan });
     await get().loadPlans();
+  },
+
+  addSurplusItem: async (planId, data) => {
+    const item = await inventoryApi.addSurplusItem(planId, data);
+    const currentPlan = get().currentPlan;
+    if (currentPlan && currentPlan.id === planId) {
+      set({ currentPlan: { ...currentPlan, items: [...currentPlan.items, item] } });
+    }
+    return item;
+  },
+
+  deleteSurplusItem: async (itemId: string) => {
+    await inventoryApi.deleteSurplusItem(itemId);
+    const currentPlan = get().currentPlan;
+    if (currentPlan) {
+      const items = currentPlan.items.filter((i) => i.id !== itemId);
+      set({ currentPlan: { ...currentPlan, items } });
+    }
   },
 
   checkItem: async (itemId: string, data: Partial<InventoryItem>) => {
