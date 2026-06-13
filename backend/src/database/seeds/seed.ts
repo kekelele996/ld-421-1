@@ -1,5 +1,5 @@
-import { AssetStatus, BorrowStatus, MaintenanceType, ReturnCondition } from "../../types/enums.ts";
-import type { AuditLog, BorrowRecord, Equipment, EquipmentCategory, MaintenanceRecord, Reservation, User } from "../../types/interfaces.ts";
+import { AssetStatus, BorrowStatus, InventoryDifferenceType, InventoryPlanStatus, MaintenanceType, ReturnCondition } from "../../types/enums.ts";
+import type { AuditLog, BorrowRecord, Equipment, EquipmentCategory, InventoryItem, InventoryPlan, MaintenanceRecord, Reservation, User } from "../../types/interfaces.ts";
 
 export const users: User[] = [
   { id: "u-admin", name: "管理员 高", role: "Admin" },
@@ -62,6 +62,38 @@ export const equipment: Equipment[] = [
     supplier: "松下医疗",
     warrantyExpiresAt: "2026-07-01",
     imageUrl: "https://images.unsplash.com/photo-1582719508461-905c673771fd"
+  },
+  {
+    id: "eq-centrifuge-04",
+    name: "高速冷冻离心机",
+    equipmentNo: "LAB-CEN-2022-008",
+    categoryId: "cat-analysis",
+    brandModel: "Thermo Sorvall LYNX 6000",
+    serialNumber: "SN-CEN-33201",
+    purchaseDate: "2022-08-15",
+    purchasePrice: 125000,
+    location: "理科楼-B214-2号柜",
+    status: AssetStatus.Available,
+    ownerId: "u-manager",
+    supplier: "赛默飞世尔",
+    warrantyExpiresAt: "2025-08-15",
+    imageUrl: "https://images.unsplash.com/photo-1560250097-0b93528c311a"
+  },
+  {
+    id: "eq-spectro-05",
+    name: "紫外可见分光光度计",
+    equipmentNo: "LAB-SPE-2023-022",
+    categoryId: "cat-analysis",
+    brandModel: "Shimadzu UV-2600",
+    serialNumber: "SN-SPE-77504",
+    purchaseDate: "2023-05-20",
+    purchasePrice: 89000,
+    location: "理科楼-B216-光谱室",
+    status: AssetStatus.Available,
+    ownerId: "u-researcher",
+    supplier: "岛津中国",
+    warrantyExpiresAt: "2026-05-20",
+    imageUrl: "https://images.unsplash.com/photo-1532187863486-abf9dbad1b69"
   }
 ];
 
@@ -81,7 +113,87 @@ export const reservations: Reservation[] = [
   { id: "rs-002", equipmentId: "eq-hplc-01", reserverId: "u-student", startsAt: "2026-06-14T14:00:00+08:00", endsAt: "2026-06-14T17:30:00+08:00", purpose: "标准曲线复测", status: "Pending" }
 ];
 
+export const inventoryPlans: InventoryPlan[] = [
+  {
+    id: "inv-001",
+    name: "2026年第二季度理科楼盘点",
+    description: "理科楼B2层所有分析仪器的季度盘点",
+    locationFilter: "理科楼",
+    status: InventoryPlanStatus.Completed,
+    creatorId: "u-manager",
+    approverId: "u-admin",
+    approvedAt: "2026-04-05T10:00:00+08:00",
+    startedAt: "2026-04-10T09:00:00+08:00",
+    completedAt: "2026-04-12T17:00:00+08:00",
+    createdAt: "2026-04-01T14:30:00+08:00"
+  },
+  {
+    id: "inv-002",
+    name: "2026年6月月度盘点",
+    description: "全实验室月度常规盘点",
+    locationFilter: "",
+    status: InventoryPlanStatus.Pending,
+    creatorId: "u-manager",
+    createdAt: "2026-06-12T11:00:00+08:00"
+  }
+];
+
+export const inventoryItems: InventoryItem[] = [
+  {
+    id: "item-001",
+    planId: "inv-001",
+    equipmentId: "eq-hplc-01",
+    expectedName: "高效液相色谱仪",
+    expectedEquipmentNo: "LAB-HPLC-2024-001",
+    expectedLocation: "理科楼-B214-3号柜",
+    expectedStatus: AssetStatus.Available,
+    expectedPurchasePrice: 428000,
+    actualExists: true,
+    actualLocation: "理科楼-B214-3号柜",
+    actualStatus: AssetStatus.InUse,
+    differenceType: InventoryDifferenceType.Mismatch,
+    remark: "状态与台账不符，实际已借出使用",
+    checkedAt: "2026-04-10T10:15:00+08:00",
+    checkerId: "u-manager"
+  },
+  {
+    id: "item-002",
+    planId: "inv-001",
+    equipmentId: "eq-centrifuge-04",
+    expectedName: "高速冷冻离心机",
+    expectedEquipmentNo: "LAB-CEN-2022-008",
+    expectedLocation: "理科楼-B214-2号柜",
+    expectedStatus: AssetStatus.Available,
+    expectedPurchasePrice: 125000,
+    actualExists: true,
+    actualLocation: "理科楼-B214-2号柜",
+    actualStatus: AssetStatus.Available,
+    differenceType: InventoryDifferenceType.None,
+    remark: "",
+    checkedAt: "2026-04-10T10:30:00+08:00",
+    checkerId: "u-manager"
+  },
+  {
+    id: "item-003",
+    planId: "inv-001",
+    equipmentId: "eq-spectro-05",
+    expectedName: "紫外可见分光光度计",
+    expectedEquipmentNo: "LAB-SPE-2023-022",
+    expectedLocation: "理科楼-B216-光谱室",
+    expectedStatus: AssetStatus.Available,
+    expectedPurchasePrice: 89000,
+    actualExists: false,
+    actualLocation: null,
+    actualStatus: null,
+    differenceType: InventoryDifferenceType.Deficit,
+    remark: "设备不在原位，去向待查",
+    checkedAt: "2026-04-10T11:00:00+08:00",
+    checkerId: "u-manager"
+  }
+];
+
 export const auditLogs: AuditLog[] = [
   { id: "log-001", actorId: "u-manager", action: "APPROVE_BORROW", entity: "BorrowRecord", entityId: "br-001", createdAt: "2026-06-01T10:11:00+08:00" },
-  { id: "log-002", actorId: "u-manager", action: "CREATE_MAINTENANCE", entity: "MaintenanceRecord", entityId: "mt-002", createdAt: "2026-06-09T15:40:00+08:00" }
+  { id: "log-002", actorId: "u-manager", action: "CREATE_MAINTENANCE", entity: "MaintenanceRecord", entityId: "mt-002", createdAt: "2026-06-09T15:40:00+08:00" },
+  { id: "log-003", actorId: "u-admin", action: "APPROVE_INVENTORY", entity: "InventoryPlan", entityId: "inv-001", createdAt: "2026-04-05T10:00:00+08:00" }
 ];

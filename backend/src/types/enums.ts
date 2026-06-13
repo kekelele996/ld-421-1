@@ -27,8 +27,26 @@ export const ReturnCondition = {
   Lost: "Lost"
 } as const;
 
+export const InventoryPlanStatus = {
+  Draft: "Draft",
+  Pending: "Pending",
+  Approved: "Approved",
+  Rejected: "Rejected",
+  InProgress: "InProgress",
+  Completed: "Completed"
+} as const;
+
+export const InventoryDifferenceType = {
+  None: "None",
+  Surplus: "Surplus",
+  Deficit: "Deficit",
+  Mismatch: "Mismatch"
+} as const;
+
 export type AssetStatusValue = (typeof AssetStatus)[keyof typeof AssetStatus];
 export type BorrowStatusValue = (typeof BorrowStatus)[keyof typeof BorrowStatus];
 export type MaintenanceTypeValue = (typeof MaintenanceType)[keyof typeof MaintenanceType];
 export type ReturnConditionValue = (typeof ReturnCondition)[keyof typeof ReturnCondition];
+export type InventoryPlanStatusValue = (typeof InventoryPlanStatus)[keyof typeof InventoryPlanStatus];
+export type InventoryDifferenceTypeValue = (typeof InventoryDifferenceType)[keyof typeof InventoryDifferenceType];
 export type UserRole = "Admin" | "LabManager" | "Researcher" | "Student";

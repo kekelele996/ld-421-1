@@ -7,11 +7,14 @@ const required = [
   "src/api/maintenance.ts",
   "src/api/reservation.ts",
   "src/api/category.ts",
+  "src/api/inventory.ts",
   "src/stores/equipmentStore.ts",
   "src/stores/borrowStore.ts",
   "src/stores/maintenanceStore.ts",
   "src/stores/reservationStore.ts",
+  "src/stores/inventoryStore.ts",
   "src/types/enums.ts",
+  "src/types/inventory.ts",
   "src/components/common/StatusBadge.tsx",
   "src/components/common/CalendarCell.tsx",
   "src/components/common/StatCard.tsx",
@@ -24,6 +27,9 @@ const required = [
   "src/pages/BorrowManage.tsx",
   "src/pages/ReservationManage.tsx",
   "src/pages/MaintenanceManage.tsx",
+  "src/pages/InventoryManage.tsx",
+  "src/pages/InventoryExecute.tsx",
+  "src/pages/InventoryReport.tsx",
   "src/router/index.tsx",
   "src/router/guards.tsx",
   "src/utils/formatCurrency.ts",
@@ -45,7 +51,7 @@ function files(dir) {
 }
 
 const sourceCount = files("src").filter((file) => /\.(ts|tsx|js)$/.test(file)).length;
-if (sourceCount < 30) {
+if (sourceCount < 40) {
   console.error(`Expected split source files, found ${sourceCount}`);
   process.exit(1);
 }

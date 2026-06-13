@@ -1,4 +1,4 @@
-import type { AssetStatusValue, BorrowStatusValue, MaintenanceTypeValue, ReturnConditionValue, UserRole } from "./enums.ts";
+import type { AssetStatusValue, BorrowStatusValue, InventoryDifferenceTypeValue, InventoryPlanStatusValue, MaintenanceTypeValue, ReturnConditionValue, UserRole } from "./enums.ts";
 
 export type User = {
   id: string;
@@ -65,6 +65,54 @@ export type Reservation = {
   purpose: string;
   status: "Pending" | "Approved" | "Rejected" | "Cancelled";
   approverId?: string;
+};
+
+export type InventoryPlan = {
+  id: string;
+  name: string;
+  description: string;
+  locationFilter: string;
+  status: InventoryPlanStatusValue;
+  creatorId: string;
+  approverId?: string;
+  approvedAt?: string;
+  startedAt?: string;
+  completedAt?: string;
+  rejectReason?: string;
+  createdAt: string;
+};
+
+export type InventoryItem = {
+  id: string;
+  planId: string;
+  equipmentId: string;
+  expectedName: string;
+  expectedEquipmentNo: string;
+  expectedLocation: string;
+  expectedStatus: AssetStatusValue;
+  expectedPurchasePrice: number;
+  actualExists: boolean | null;
+  actualLocation: string | null;
+  actualStatus: AssetStatusValue | null;
+  differenceType: InventoryDifferenceTypeValue | null;
+  remark: string | null;
+  checkedAt: string | null;
+  checkerId: string | null;
+};
+
+export type InventoryReport = {
+  planId: string;
+  planName: string;
+  totalCount: number;
+  checkedCount: number;
+  matchedCount: number;
+  surplusCount: number;
+  deficitCount: number;
+  mismatchCount: number;
+  totalValue: number;
+  differenceValue: number;
+  items: InventoryItem[];
+  generatedAt: string;
 };
 
 export type AuditLog = {

@@ -84,9 +84,13 @@
       th, td { padding: 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
       th { color: var(--muted); font-size: 13px; background: #eef3ef; }
       .badge { display: inline-flex; border-radius: 999px; padding: 4px 9px; font-size: 12px; background: #e7ece8; }
-      .badge.Available, .badge.Approved, .badge.Returned, .badge.Pass { color: var(--green); background: #dceee5; }
-      .badge.Pending, .badge.Maintenance, .badge.NeedsFollowUp { color: var(--amber); background: #f6ead5; }
-      .badge.Rejected, .badge.Lost, .badge.Fail { color: var(--red); background: #f5dddd; }
+      .badge.Available, .badge.Approved, .badge.Returned, .badge.Pass, .badge.None { color: var(--green); background: #dceee5; }
+      .badge.Pending, .badge.Maintenance, .badge.NeedsFollowUp, .badge.Mismatch { color: var(--amber); background: #f6ead5; }
+      .badge.Rejected, .badge.Lost, .badge.Fail, .badge.Deficit { color: var(--red); background: #f5dddd; }
+      .badge.InProgress { color: var(--blue); background: #dce7f0; }
+      .badge.Completed { color: #722ed1; background: #f0e8ff; }
+      .badge.Draft { color: #666; background: #eee; }
+      .badge.Surplus { color: #1d39c4; background: #d6e4ff; }
       .alert { border-left: 5px solid var(--amber); background: #fff6df; padding: 12px 14px; border-radius: 6px; margin-bottom: 16px; }
       @media (max-width: 760px) {
         header { grid-template-columns: 1fr; }
@@ -100,6 +104,7 @@
         <h1>实验室设备<br />管理系统</h1>
         <button class="nav-button active" data-view="dashboard">设备总览</button>
         <button class="nav-button" data-view="equipment">设备管理</button>
+        <button class="nav-button" data-view="inventory">盘点管理</button>
         <button class="nav-button" data-view="borrow">借用管理</button>
         <button class="nav-button" data-view="reservations">预约管理</button>
         <button class="nav-button" data-view="maintenance">维护管理</button>
@@ -118,7 +123,7 @@
       };
       const badge = (value) => `<span class="badge ${value}">${value}</span>`;
       const currency = (value) => new Intl.NumberFormat("zh-CN", { style: "currency", currency: "CNY", maximumFractionDigits: 0 }).format(value);
-      let state = { view: "dashboard", equipment: [], categories: [], borrow: [], reservations: [], maintenance: null, dashboard: null };
+      let state = { view: "dashboard", equipment: [], categories: [], borrow: [], reservations: [], maintenance: null, dashboard: null, inventory: [], inventoryDetail: null, inventoryReport: null };
 
       async function loadBase() {
         const [equipment, categories] = await Promise.all([api("/equipment"), api("/categories")]);
@@ -133,6 +138,7 @@
         if (view === "borrow") state.borrow = await api("/borrow");
         if (view === "reservations") state.reservations = await api("/reservations");
         if (view === "maintenance") state.maintenance = await api("/maintenance");
+        if (view === "inventory") state.inventory = await api("/inventory/plans");
         render();
       }
       function equipmentName(id) {
@@ -175,6 +181,21 @@
           <div class="toolbar"><button class="action" onclick="createMaintenance()">执行维护</button></div>
           ${table(["设备", "类型", "内容", "下次维护", "费用", "结果"], m.records.map((x) => [equipmentName(x.equipmentId), x.type, x.content, x.nextMaintenanceDate, currency(x.cost), badge(x.result)]))}`;
         }
+        if (state.view === "inventory") {
+          const inv = state.inventory;
+          const statusLabels = { Draft: "草稿", Pending: "待审批", Approved: "已审批", Rejected: "已驳回", InProgress: "盘点中", Completed: "已完成" };
+          app.innerHTML = `<h2>设备盘点管理</h2>
+          <div class="toolbar">
+            <button class="action" onclick="createInventoryPlan()">创建盘点计划</button>
+          </div>
+          ${table(["盘点计划", "位置筛选", "状态", "创建时间", "操作"], inv.map((x) => [
+            x.name + "<br><small>" + (x.description || "") + "</small>",
+            x.locationFilter || "全部位置",
+            badge(x.status),
+            new Date(x.createdAt).toLocaleDateString("zh-CN"),
+            renderInventoryActions(x)
+          ]))}`;
+        }
       }
       function table(headers, rows) {
         return `<table><thead><tr>${headers.map((h) => `<th>${h}</th>`).join("")}</tr></thead><tbody>${rows.map((row) => `<tr>${row.map((cell) => `<td>${cell}</td>`).join("")}</tr>`).join("")}</tbody></table>`;
@@ -195,6 +216,132 @@
       async function approveReservation(id) { await api(`/reservations/${id}/approve`, { method: "PATCH", body: JSON.stringify({ approved: true }) }); state.reservations = await api("/reservations"); render(); }
       async function cancelReservation(id) { await api(`/reservations/${id}/cancel`, { method: "PATCH" }); state.reservations = await api("/reservations"); render(); }
       async function createMaintenance() { await api("/maintenance", { method: "POST", body: JSON.stringify({ equipmentId: state.equipment[0].id, type: "Cleaning", content: "流路清洗与光源检查", cost: 800, result: "Pass" }) }); state.maintenance = await api("/maintenance"); render(); }
+      function renderInventoryActions(plan) {
+        let actions = "";
+        if (plan.status === "Draft") {
+          actions += `<button class="action secondary" onclick="submitInventoryPlan('${plan.id}')">提交审批</button> `;
+        }
+        if (plan.status === "Pending") {
+          actions += `<button class="action secondary" onclick="approveInventoryPlan('${plan.id}')">审批</button> `;
+        }
+        if (plan.status === "Approved") {
+          actions += `<button class="action secondary" onclick="startInventory('${plan.id}')">开始盘点</button> `;
+        }
+        if (plan.status === "InProgress") {
+          actions += `<button class="action secondary" onclick="executeInventory('${plan.id}')">继续盘点</button> `;
+        }
+        if (plan.status === "Completed") {
+          actions += `<button class="action secondary" onclick="viewInventoryReport('${plan.id}')">查看报告</button> `;
+        }
+        return actions;
+      }
+      async function createInventoryPlan() {
+        const name = prompt("请输入盘点计划名称：", "2026年季度盘点");
+        if (!name) return;
+        const location = prompt("请输入位置筛选（留空则包含全部）：", "");
+        const description = prompt("请输入描述：", "");
+        await api("/inventory/plans", { method: "POST", body: JSON.stringify({ name, locationFilter: location, description }) });
+        state.inventory = await api("/inventory/plans");
+        render();
+      }
+      async function submitInventoryPlan(id) {
+        if (!confirm("确定提交该盘点计划进行审批？")) return;
+        await api(`/inventory/plans/${id}/submit`, { method: "PATCH" });
+        state.inventory = await api("/inventory/plans");
+        render();
+      }
+      async function approveInventoryPlan(id) {
+        const approved = confirm("点击确定通过审批，取消则驳回");
+        const rejectReason = approved ? "" : prompt("请输入驳回原因：", "");
+        if (!approved && !rejectReason) return;
+        await api(`/inventory/plans/${id}/approve`, { method: "PATCH", body: JSON.stringify({ approved, rejectReason }) });
+        state.inventory = await api("/inventory/plans");
+        render();
+      }
+      async function startInventory(id) {
+        if (!confirm("确定开始盘点？开始后将生成盘点项。")) return;
+        await api(`/inventory/plans/${id}/start`, { method: "PATCH" });
+        state.inventory = await api("/inventory/plans");
+        executeInventory(id);
+      }
+      async function executeInventory(id) {
+        const detail = await api(`/inventory/plans/${id}`);
+        state.inventoryDetail = detail;
+        const items = detail.items || [];
+        const checked = items.filter(i => i.checkedAt !== null);
+        const progress = items.length > 0 ? Math.round((checked.length / items.length) * 100) : 0;
+        const diffLabels = { None: "账实相符", Surplus: "盘盈", Deficit: "盘亏", Mismatch: "信息不符" };
+        app.innerHTML = `<h2>${detail.name}</h2>
+          <button class="nav-button" style="width:auto;padding:8px 12px;margin-bottom:16px" onclick="show('inventory')">← 返回盘点计划</button>
+          <section class="grid">
+            <div class="card">设备总数<div class="stat">${items.length}</div></div>
+            <div class="card">已盘点<div class="stat">${checked.length}</div></div>
+            <div class="card">待盘点<div class="stat">${items.length - checked.length}</div></div>
+            <div class="card">完成进度<div class="stat" style="font-size:24px">${progress}%</div></div>
+          </section>
+          ${items.filter(i => i.checkedAt === null).length === 0 && detail.status === "InProgress" ? '<div class="toolbar"><button class="action" onclick="completeInventory(\'' + id + '\')">完成盘点</button></div>' : ''}
+          ${table(["设备", "台账位置", "台账状态", "实际位置", "实际状态", "差异", "操作"], items.map((item) => [
+            item.expectedName + "<br><small>" + item.expectedEquipmentNo + "</small>",
+            item.expectedLocation,
+            badge(item.expectedStatus),
+            item.checkedAt === null ? badge("Pending") : (item.actualExists === false ? '<span style="color:#b83b3b">设备不存在</span>' : (item.actualLocation === item.expectedLocation ? item.actualLocation : '<span style="color:#b36a12">' + item.actualLocation + '</span>')),
+            item.checkedAt === null || item.actualExists === false ? "-" : badge(item.actualStatus),
+            item.differenceType ? `<span class="badge ${item.differenceType}">${diffLabels[item.differenceType] || item.differenceType}</span>` : "-",
+            `<button class="action secondary" onclick="checkInventoryItem('${id}', '${item.id}')">${item.checkedAt ? "修改" : "盘点"}</button>`
+          ]))}`;
+      }
+      async function checkInventoryItem(planId, itemId) {
+        const detail = state.inventoryDetail || await api(`/inventory/plans/${planId}`);
+        const item = (detail.items || []).find(i => i.id === itemId);
+        if (!item) return;
+        const exists = confirm("设备是否存在？\n\n确定 = 存在\n取消 = 不存在（盘亏）");
+        let actualLocation = item.expectedLocation;
+        let actualStatus = item.expectedStatus;
+        let remark = "";
+        if (exists) {
+          actualLocation = prompt("实际位置：", item.actualLocation || item.expectedLocation) || item.expectedLocation;
+          actualStatus = prompt("实际状态（Available/InUse/Maintenance/Retired/Lost）：", item.actualStatus || item.expectedStatus) || item.expectedStatus;
+          remark = prompt("备注：", item.remark || "") || "";
+        } else {
+          remark = prompt("盘亏说明：", item.remark || "") || "";
+        }
+        await api(`/inventory/items/${itemId}`, { method: "PATCH", body: JSON.stringify({ actualExists: exists, actualLocation, actualStatus, remark }) });
+        executeInventory(planId);
+      }
+      async function completeInventory(id) {
+        if (!confirm("确定完成本次盘点？完成后将不能修改。")) return;
+        await api(`/inventory/plans/${id}/complete`, { method: "PATCH" });
+        state.inventory = await api("/inventory/plans");
+        viewInventoryReport(id);
+      }
+      async function viewInventoryReport(id) {
+        const report = await api(`/inventory/plans/${id}/report`);
+        state.inventoryReport = report;
+        const diffLabels = { None: "账实相符", Surplus: "盘盈", Deficit: "盘亏", Mismatch: "信息不符" };
+        app.innerHTML = `<h2>${report.planName} - 差异报告</h2>
+          <button class="nav-button" style="width:auto;padding:8px 12px;margin-bottom:16px" onclick="show('inventory')">← 返回盘点计划</button>
+          <div class="card" style="margin-bottom:16px">
+            <p><strong>报告生成时间：</strong>${new Date(report.generatedAt).toLocaleString("zh-CN")}</p>
+            <p><strong>设备总价值：</strong>${currency(report.totalValue)}</p>
+            <p><strong>盘亏金额：</strong><span style="color:#b83b3b">${currency(report.differenceValue)}</span></p>
+          </div>
+          <section class="grid">
+            <div class="card">设备总数<div class="stat">${report.totalCount}</div></div>
+            <div class="card">账实相符<div class="stat" style="color:#1f7a5c">${report.matchedCount}</div></div>
+            <div class="card">盘亏<div class="stat" style="color:#b83b3b">${report.deficitCount}</div></div>
+            <div class="card">信息不符<div class="stat" style="color:#b36a12">${report.mismatchCount}</div></div>
+          </section>
+          ${table(["设备", "台账位置", "台账状态", "实际位置", "实际状态", "差异类型", "价值", "备注"], report.items.map((item) => [
+            item.expectedName + "<br><small>" + item.expectedEquipmentNo + "</small>",
+            item.expectedLocation,
+            badge(item.expectedStatus),
+            item.actualExists === false ? '<span style="color:#b83b3b">设备不存在</span>' : (item.actualLocation || "-"),
+            item.actualExists === false ? "-" : (item.actualStatus ? badge(item.actualStatus) : "-"),
+            item.differenceType ? `<span class="badge ${item.differenceType}">${diffLabels[item.differenceType] || item.differenceType}</span>` : "-",
+            currency(item.expectedPurchasePrice),
+            item.remark || "-"
+          ]))}`;
+      }
       document.querySelectorAll(".nav-button").forEach((button) => button.onclick = () => show(button.dataset.view));
       show("dashboard").catch((error) => document.getElementById("app").textContent = error.message);
     </script>

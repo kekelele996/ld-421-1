@@ -5,6 +5,7 @@ import { borrowRoutes } from "../src/routes/borrow.routes.ts";
 import { reservationRoutes } from "../src/routes/reservation.routes.ts";
 import { maintenanceRoutes } from "../src/routes/maintenance.routes.ts";
 import { categoryRoutes } from "../src/routes/category.routes.ts";
+import { inventoryRoutes } from "../src/routes/inventory.routes.ts";
 import { auditLogs } from "../src/database/seeds/seed.ts";
 
 const manager = { id: "u-manager", name: "实验室经理 林", role: "LabManager" };
@@ -51,6 +52,50 @@ const maintenance = maintenanceRoutes("POST", "/api/maintenance", query, manager
   content: "smoke maintenance"
 });
 assert.equal(maintenance.result, "Pass");
-assert.equal(auditLogs.length >= 5, true);
+
+const locations = inventoryRoutes("GET", "/api/inventory/locations", query, manager, {});
+assert.equal(Array.isArray(locations), true);
+assert.equal(locations.length >= 1, true);
+
+const inventoryPlans = inventoryRoutes("GET", "/api/inventory/plans", query, manager, {});
+assert.equal(Array.isArray(inventoryPlans), true);
+assert.equal(inventoryPlans.length >= 1, true);
+
+const newPlan = inventoryRoutes("POST", "/api/inventory/plans", query, manager, {
+  name: "烟雾测试盘点计划",
+  description: "测试创建盘点计划",
+  locationFilter: "理科楼"
+});
+assert.equal(newPlan.name, "烟雾测试盘点计划");
+assert.equal(newPlan.status, "Draft");
+
+const submittedPlan = inventoryRoutes("PATCH", `/api/inventory/plans/${newPlan.id}/submit`, query, manager, {});
+assert.equal(submittedPlan.status, "Pending");
+
+const approvedPlan = inventoryRoutes("PATCH", `/api/inventory/plans/${newPlan.id}/approve`, query, manager, { approved: true });
+assert.equal(approvedPlan.status, "Approved");
+
+const startedPlan = inventoryRoutes("PATCH", `/api/inventory/plans/${newPlan.id}/start`, query, manager, {});
+assert.equal(startedPlan.status, "InProgress");
+assert.equal(startedPlan.items.length >= 1, true);
+
+const firstItem = startedPlan.items[0];
+const checkedItem = inventoryRoutes("PATCH", `/api/inventory/items/${firstItem.id}`, query, manager, {
+  actualExists: true,
+  actualLocation: firstItem.expectedLocation,
+  actualStatus: firstItem.expectedStatus,
+  remark: "烟雾测试盘点"
+});
+assert.equal(checkedItem.actualExists, true);
+assert.equal(checkedItem.differenceType, "None");
+
+const report = inventoryRoutes("GET", `/api/inventory/plans/inv-001/report`, query, manager, {});
+assert.equal(report.planId, "inv-001");
+assert.equal(report.totalCount >= 1, true);
+assert.equal("matchedCount" in report, true);
+assert.equal("deficitCount" in report, true);
+assert.equal("mismatchCount" in report, true);
+
+assert.equal(auditLogs.length >= 8, true);
 
 console.log("ld-421 backend route smoke passed");
